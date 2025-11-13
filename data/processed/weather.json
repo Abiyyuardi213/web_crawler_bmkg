@@ -1,0 +1,30 @@
+[
+  {
+    "kota": "Bandung",
+    "cuaca": "-",
+    "suhu": "-",
+    "kelembapan": "-",
+    "prediksi": []
+  },
+  {
+    "kota": "Jakarta",
+    "cuaca": "-",
+    "suhu": "-",
+    "kelembapan": "-",
+    "prediksi": []
+  },
+  {
+    "kota": "Surabaya",
+    "cuaca": "-",
+    "suhu": "-",
+    "kelembapan": "-",
+    "prediksi": []
+  },
+  {
+    "kota": "Semarang",
+    "cuaca": "-",
+    "suhu": "-",
+    "kelembapan": "-",
+    "prediksi": []
+  }
+]

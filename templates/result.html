@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hasil Scraping Cuaca - BMKG Weather Scraper</title>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            background: #f6f9fc;
+            color: #333;
+        }
+
+        header {
+            background: #007BFF;
+            color: white;
+            padding: 1rem 2rem;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+
+        main {
+            padding: 2rem;
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .comparison-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+            max-width: 500px;
+            margin: 1.5rem auto;
+            text-align: center;
+        }
+
+        .comparison-card table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .comparison-card th, .comparison-card td {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .comparison-card th {
+            background: #007BFF;
+            color: white;
+        }
+
+        .comparison-card tr:last-child td {
+            font-weight: bold;
+        }
+
+        #searchInput {
+            display: block;
+            margin: 15px auto;
+            padding: 10px;
+            width: 60%;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background: #007BFF;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        tr:hover {
+            background-color: #eef4ff;
+        }
+
+        .btn-primary {
+            background: #007BFF;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 16px;
+            display: inline-block;
+            margin-top: 20px;
+        }
+
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+
+        footer {
+            text-align: center;
+            background: #007BFF;
+            color: white;
+            padding: 1rem;
+            margin-top: 3rem;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            margin-top: 2rem;
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+        }
+
+        canvas {
+            max-width: 600px;
+            margin: auto;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🌤️ Hasil Scraping Cuaca</h1>
+</header>
+
+<main>
+    <div class="comparison-card">
+        <h3>⚡ Perbandingan Waktu Scraping</h3>
+        <table>
+            <tr>
+                <th>Mode</th>
+                <th>Waktu (detik)</th>
+            </tr>
+            <tr>
+                <td>Single-thread</td>
+                <td>{{ comparison.single }}</td>
+            </tr>
+            <tr>
+                <td>Multi-thread</td>
+                <td>{{ comparison.multi }}</td>
+            </tr>
+            <tr>
+                <td>Lebih Cepat</td>
+                <td>{{ comparison.faster }} ({{ comparison.difference }} detik lebih cepat)</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="chart-container">
+        <h3 style="text-align:center;">📊 Visualisasi Perbandingan Kecepatan</h3>
+        <canvas id="speedChart"></canvas>
+    </div>
+
+    <h2>🌍 Data Cuaca Kota</h2>
+    <input type="text" id="searchInput" placeholder="🔍 Cari kota...">
+
+    <table id="weatherTable">
+        <thead>
+            <tr>
+                <th>Kota</th>
+                <th>Cuaca</th>
+                <th>Suhu</th>
+                <th>Kelembapan</th>
+                <th>Prediksi Cuaca</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in weather %}
+            <tr>
+                <td>{{ item.kota }}</td>
+                <td>{{ item.cuaca }}</td>
+                <td>{{ item.suhu }}</td>
+                <td>{{ item.kelembapan }}</td>
+                <td>{{ item.prediksi | join(', ') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div style="text-align:center;">
+        <a href="/" class="btn-primary">⬅️ Kembali ke Dashboard</a>
+    </div>
+</main>
+
+<footer>
+    <p>Data diambil dari <a href="https://www.bmkg.go.id/" target="_blank" style="color:white;">BMKG</a> | © 2025</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // ===== CHARTJS BAR CHART =====
+    const ctx = document.getElementById('speedChart');
+    const speedChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Single-thread', 'Multi-thread'],
+            datasets: [{
+                label: 'Waktu Scraping (detik)',
+                data: [{{ comparison.single }}, {{ comparison.multi }}],
+                backgroundColor: ['#ff6384', '#36a2eb'],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+
+    // ===== SEARCH FILTER =====
+    const searchInput = document.getElementById("searchInput");
+    const table = document.getElementById("weatherTable");
+
+    searchInput.addEventListener("keyup", () => {
+        const filter = searchInput.value.toLowerCase();
+        const rows = table.getElementsByTagName("tr");
+
+        for (let i = 1; i < rows.length; i++) {
+            const city = rows[i].getElementsByTagName("td")[0];
+            if (city) {
+                const txtValue = city.textContent || city.innerText;
+                rows[i].style.display = txtValue.toLowerCase().includes(filter) ? "" : "none";
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMKG Weather Scraper 🌤️</title>
+
+    <style>
+        /* ====== GLOBAL ====== */
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            background: #f5f8fc;
+            color: #333;
+        }
+
+        header {
+            background: #007BFF;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        header .logo {
+            font-weight: 600;
+            font-size: 1.3rem;
+        }
+
+        main {
+            padding: 2rem;
+            text-align: center;
+        }
+
+        h1, h2, h3 {
+            margin-bottom: 0.5rem;
+        }
+
+        footer {
+            background: #007BFF;
+            color: white;
+            text-align: center;
+            padding: 1rem;
+            margin-top: 2rem;
+        }
+
+        a {
+            color: #007BFF;
+            text-decoration: none;
+        }
+
+        /* ====== BUTTON ====== */
+        .btn-primary {
+            background: #007BFF;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+
+        /* ====== HERO CARD ====== */
+        .hero-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 700px;
+            margin: 2rem auto;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .hero-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+
+        /* ====== LOADING ====== */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 30px;
+        }
+        .hidden {
+            display: none;
+        }
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #007BFF;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* ====== TABLE ====== */
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.1);
+        }
+        th, td {
+            text-align: center;
+            padding: 10px;
+        }
+        th {
+            background-color: #007BFF;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        /* ====== SEARCH ====== */
+        #searchInput {
+            display: block;
+            margin: 15px auto;
+            padding: 10px;
+            width: 60%;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        /* ====== COMPARISON CARD ====== */
+        .comparison-card {
+            background: white;
+            padding: 1rem;
+            border-radius: 10px;
+            max-width: 400px;
+            margin: 2rem auto;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .center {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .feature-list {
+            list-style: none;
+            padding-left: 0;
+            line-height: 1.8;
+            max-width: 700px;
+            margin: auto;
+            color: #333;
+            text-align: left;
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">🌤️ BMKG Weather Scraper</div>
+        <nav>
+            <a href="/">Dashboard</a>
+        </nav>
+    </header>
+
+    <main>
+        {% if not weather %}
+        <!-- ====== DASHBOARD ====== -->
+        <section class="dashboard">
+            <div class="hero-card">
+                <h1>BMKG Cuaca Terkini</h1>
+                <p>
+                    Aplikasi ini mengambil data cuaca dari kota besar Indonesia (Jakarta, Bandung, Surabaya, Semarang)
+                    langsung dari situs resmi <a href="https://www.bmkg.go.id/" target="_blank">BMKG</a>.
+                </p>
+
+                <form action="{{ url_for('scrape') }}" method="post" id="scrapeForm">
+                    <button type="submit" id="scrapeBtn" class="btn-primary">🚀 Mulai Scraping Data Cuaca</button>
+                </form>
+
+                <div id="loading" class="loading hidden">
+                    <div class="spinner"></div>
+                    <p>Sedang mengambil data dari BMKG... Mohon tunggu ⏳</p>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h2>💡 Fitur Website</h2>
+                <ul class="feature-list">
+                    <li>📍 Menampilkan cuaca terkini dari kota besar di Indonesia.</li>
+                    <li>⚡ Perbandingan kecepatan scraping <strong>Single vs Multi-thread</strong>.</li>
+                    <li>🔍 Fitur pencarian kota pada hasil data.</li>
+                    <li>📊 Tampilan modern dan responsif seperti website resmi BMKG.</li>
+                </ul>
+            </div>
+        </section>
+
+        {% else %}
+        <!-- ====== HASIL SCRAPING ====== -->
+        <section class="result">
+            <h1>Hasil Scraping Cuaca</h1>
+
+            <div class="comparison-card">
+                <h3>Perbandingan Waktu Scraping</h3>
+                <table>
+                    <tr><th>Mode</th><th>Waktu (detik)</th></tr>
+                    <tr><td>Single-thread</td><td>{{ comparison.single }}</td></tr>
+                    <tr><td>Multi-thread</td><td>{{ comparison.multi }}</td></tr>
+                    <tr><td><strong>Lebih Cepat:</strong></td><td>{{ comparison.faster }} ({{ comparison.difference }} detik lebih cepat)</td></tr>
+                </table>
+            </div>
+
+            <h2>Data Cuaca Terkini</h2>
+            <input type="text" id="searchInput" placeholder="🔍 Cari kota...">
+
+            <table id="weatherTable">
+                <thead>
+                    <tr>
+                        <th>Kota</th>
+                        <th>Cuaca</th>
+                        <th>Suhu</th>
+                        <th>Kelembapan</th>
+                        <th>Prediksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in weather %}
+                    <tr>
+                        <td>{{ item.kota }}</td>
+                        <td>{{ item.cuaca }}</td>
+                        <td>{{ item.suhu }}</td>
+                        <td>{{ item.kelembapan }}</td>
+                        <td>{{ item.prediksi | join(', ') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="center">
+                <a href="/" class="btn-primary">⬅️ Kembali ke Dashboard</a>
+            </div>
+        </section>
+        {% endif %}
+    </main>
+
+    <footer>
+        <p>Data berdasarkan situs resmi <a href="https://www.bmkg.go.id/" target="_blank">BMKG</a> | © 2025</p>
+    </footer>
+
+    <script>
+        // ====== LOADING EFFECT ======
+        const scrapeBtn = document.getElementById("scrapeBtn");
+        const loading = document.getElementById("loading");
+        if (scrapeBtn) {
+            scrapeBtn.addEventListener("click", () => {
+                loading.classList.remove("hidden");
+            });
+        }
+
+        // ====== SEARCH FILTER ======
+        const searchInput = document.getElementById("searchInput");
+        const table = document.getElementById("weatherTable");
+        if (searchInput) {
+            searchInput.addEventListener("keyup", () => {
+                const filter = searchInput.value.toLowerCase();
+                const rows = table.getElementsByTagName("tr");
+                for (let i = 1; i < rows.length; i++) {
+                    const city = rows[i].getElementsByTagName("td")[0];
+                    if (city) {
+                        const txt = city.textContent || city.innerText;
+                        rows[i].style.display = txt.toLowerCase().includes(filter) ? "" : "none";
+                    }
+                }
+            });
+        }
+    </script>
+
+</body>
+</html>
